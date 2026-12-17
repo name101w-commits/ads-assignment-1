@@ -72,13 +72,32 @@ def get_student_params(student_id: str) -> dict[str, int]:
 
 def snippet_complexities() -> dict[str, str]:
     """Return a dict mapping 'snippet_1'..'snippet_5' to their tight Big-O class."""
-    # TODO (Commit 2): Replace each empty string with the tightest Big-O class
+    # วิธีคิด: นับว่าบรรทัดในสุดทำงานกี่ครั้งเมื่อเทียบกับ n
+    # แล้วเก็บเฉพาะพจน์ที่โตเร็วที่สุด และตัดค่าคงที่ที่คูณอยู่ทิ้ง
     return {
-        "snippet_1": "",
-        "snippet_2": "",
-        "snippet_3": "",
-        "snippet_4": "",
-        "snippet_5": "",
+        # ลูปนอก n รอบ, ลูปใน 200 รอบเสมอ (ไม่ขึ้นกับ n)
+        # รวม 200n ครั้ง -> ตัดค่าคงที่ 200 -> O(n)
+        "snippet_1": "O(n)",
+
+        # k โตทีละ 3 เท่า: 1, 3, 9, 27, ... จนถึง n
+        # หลัง s รอบ k = 3^s จึงหยุดเมื่อ 3^s >= n คือ s ประมาณ log3(n)
+        # ฐานของ log ต่างกันแค่ค่าคงที่ -> O(log n)
+        "snippet_2": "O(log n)",
+
+        # ลูปนอก n รอบ, ลูปในเริ่มที่ m = n แล้วหารครึ่งจนเหลือ 1 = ประมาณ log2(n) รอบ
+        # m ถูกตั้งเป็น n ใหม่ทุกรอบของลูปนอก จึงคูณกันได้ตรงๆ
+        # รวม n * log n -> O(n log n)
+        "snippet_3": "O(n log n)",
+
+        # ลูปในเริ่มที่ i และข้ามทีละ 2 = ประมาณ (n - i) / 2 รอบ
+        # รวมทุก i: (n + (n-1) + ... + 1) / 2 = ประมาณ n^2 / 4
+        # การข้ามทีละ 2 ลดแค่ค่าคงที่ ไม่ได้ลดระดับการเติบโต -> O(n^2)
+        "snippet_4": "O(n^2)",
+
+        # ลูปซ้อน 3 ชั้น โดย i <= j <= k < n
+        # จำนวนครั้ง = n(n+1)(n+2) / 6 = ประมาณ n^3 / 6
+        # ตัดค่าคงที่ 1/6 -> O(n^3)
+        "snippet_5": "O(n^3)",
     }
 
 
@@ -97,8 +116,20 @@ def big_o_witness() -> tuple[float, int]:
       - c > 0 and n0 >= 0 (n0 is an integer)
       - 0 <= t_O(n) <= c * n^2 for ALL integers n >= n0
     """
-    # TODO (Commit 2): Return a valid (c, n0) for YOUR personalized t_O(n)
-    return (0, 0)
+    # สมการของฉัน: t_O(n) = 6n^2 + 10n + 120
+    # เป้าหมาย: หา c ที่ทำให้ c*n^2 อยู่ "เหนือหรือเท่ากับ" t_O(n) ตั้งแต่ n0 เป็นต้นไป
+    #
+    # เปลี่ยนทุกพจน์ให้เป็น n^2 โดยใช้ความจริงว่า เมื่อ n >= 1:
+    #   10n  <= 10n^2     (เพราะ n <= n^2)
+    #   120  <= 120n^2    (เพราะ 1 <= n^2)
+    #
+    # ดังนั้น 6n^2 + 10n + 120 <= 6n^2 + 10n^2 + 120n^2 = 136n^2
+    # และ t_O(n) >= 0 แน่นอน เพราะทุกพจน์เป็นบวก
+    #
+    # ได้ c = 136, n0 = 1
+    # ตรวจที่ n = 1: 6 + 10 + 120 = 136 <= 136 ถูกต้อง
+    # (ใช้ n0 = 0 ไม่ได้ เพราะที่ n = 0 จะกลายเป็น 120 <= 0 ซึ่งผิด)
+    return (136, 1)
 
 
 def big_omega_witness() -> tuple[float, int]:
@@ -108,8 +139,18 @@ def big_omega_witness() -> tuple[float, int]:
       - c > 0 and n0 >= 0 (n0 is an integer)
       - t_Omega(n) >= c * n^3 for ALL integers n >= n0
     """
-    # TODO (Commit 2): Return a valid (c, n0) for YOUR personalized t_Omega(n)
-    return (0, 0)
+    # สมการของฉัน: t_Omega(n) = 3n^3 - 22n^2
+    # เป้าหมาย: หา c ที่ทำให้ c*n^3 อยู่ "ใต้หรือเท่ากับ" t_Omega(n) ตั้งแต่ n0 เป็นต้นไป
+    #
+    # c ต้องน้อยกว่า 3 เพราะมีพจน์ -22n^2 มาลดค่า จึงเลือก c = 2 ให้คิดเลขง่าย
+    #
+    #   3n^3 - 22n^2 >= 2n^3
+    #            n^3 >= 22n^2    (ย้าย 2n^3 ไปซ้าย และ 22n^2 ไปขวา)
+    #              n >= 22       (หารทั้งสองข้างด้วย n^2 ซึ่งเป็นบวก)
+    #
+    # ได้ c = 2, n0 = 22
+    # ตรวจที่ n = 22: 3(10648) - 22(484) = 21296 และ 2(10648) = 21296 เท่ากันพอดี ถูกต้อง
+    return (2, 22)
 
 
 def big_theta_witness() -> tuple[float, float, int]:
@@ -119,8 +160,25 @@ def big_theta_witness() -> tuple[float, float, int]:
       - c1 > 0, c2 > 0, and n0 >= 0 (n0 is an integer)
       - c2 * n^2 <= t_Theta(n) <= c1 * n^2 for ALL integers n >= n0
     """
-    # TODO (Commit 2): Return a valid (c1, c2, n0) for YOUR personalized t_Theta(n)
-    return (0, 0, 0)
+    # สมการของฉัน: t_Theta(n) = 3n^2 - 8n + 10
+    # เป้าหมาย: หนีบ t_Theta(n) ไว้ตรงกลาง
+    #   c2*n^2 (เส้นล่าง) <= t_Theta(n) <= c1*n^2 (เส้นบน)
+    #
+    # เส้นบน เลือก c1 = 3:
+    #   3n^2 - 8n + 10 <= 3n^2
+    #               10 <= 8n
+    #                n >= 1.25   -> เป็นจริงเมื่อ n >= 2
+    #
+    # เส้นล่าง เลือก c2 = 2 (ต้องน้อยกว่า 3 เพราะมีพจน์ -8n มาลดค่า):
+    #   3n^2 - 8n + 10 >= 2n^2
+    #    n^2 - 8n + 10 >= 0
+    #    n(n - 8) + 10 >= 0      -> เมื่อ n >= 8 จะได้ n(n - 8) >= 0 จึงเป็นจริงแน่นอน
+    #
+    # ต้องจริงทั้งสองเส้นพร้อมกัน จึงเลือก n0 ตัวที่มากกว่า: max(2, 8) = 8
+    #
+    # ได้ c1 = 3 (บน), c2 = 2 (ล่าง), n0 = 8
+    # ตรวจที่ n = 8: 2(64) = 128 <= 3(64) - 64 + 10 = 138 <= 3(64) = 192 ถูกต้อง
+    return (3, 2, 8)
 
 
 def _print_personalized_equations() -> None:
